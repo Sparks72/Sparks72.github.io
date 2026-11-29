@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G4ADF · DJ0CU — Browser Radio Tools</title>
+<meta name="description" content="Free browser tools for QRP Labs QMX, QDX and other radios by G4ADF / DJ0CU. Nothing to install: open in Chrome or Edge and connect by USB.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#080d08; --surface:#0e160e; --surface2:#111c11; --border:#1c2e1c; --border2:#2a422a;
+  --glow:#39ff14; --dim:#2d6b2d; --muted:#5f9a5f; --text:#d4ecd4; --text2:#9cbc9c;
+  --warn:#f0c030; --err:#ff5a4e;
+  --mono:'Share Tech Mono','Courier New',monospace;
+  --disp:'Orbitron',sans-serif;
+  --sans:'DM Sans',system-ui,'Segoe UI',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.5;min-height:100vh}
+body::after{content:'';pointer-events:none;position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.05) 2px,rgba(0,0,0,0.05) 4px);z-index:50}
+a{color:inherit}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+/* ── header ── */
+header{border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0f1a0f,#080d08)}
+.hero{padding:44px 0 30px}
+.call{font-family:var(--mono);font-size:13px;letter-spacing:.22em;color:var(--muted);margin-bottom:10px}
+h1{font-family:var(--disp);font-weight:700;font-size:clamp(26px,4vw,40px);letter-spacing:.06em;color:var(--glow);
+  text-shadow:0 0 18px rgba(57,255,20,.35);line-height:1.15}
+.lede{max-width:760px;margin-top:14px;font-size:17px;color:var(--text2)}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.fact{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);border-radius:999px;padding:6px 12px;color:var(--text2);background:var(--surface)}
+.fact b{color:var(--glow);font-weight:400}
+
+/* ── controls ── */
+.controls{position:sticky;top:0;z-index:20;background:rgba(8,13,8,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
+.controls .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:12px;padding-bottom:12px}
+.search{flex:1 1 240px;min-width:200px;background:var(--surface);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--mono);font-size:15px;padding:10px 14px;border-radius:6px;outline:none}
+.search:focus{border-color:var(--glow);box-shadow:0 0 0 3px rgba(57,255,20,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--mono);font-size:13px;padding:8px 12px;border-radius:6px;border:1px solid var(--border2);
+  background:transparent;color:var(--text2);cursor:pointer}
+.chip:hover{border-color:var(--glow);color:var(--text)}
+.chip[aria-pressed="true"]{border-color:var(--glow);color:var(--glow);background:rgba(57,255,20,.08)}
+.chip:focus-visible,.btn:focus-visible,.search:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+
+/* ── sections & cards ── */
+main{padding:10px 0 60px}
+section.group{padding-top:34px}
+.group-head{display:flex;align-items:baseline;gap:14px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.group-head h2{font-family:var(--disp);font-size:14px;letter-spacing:.18em;text-transform:uppercase;color:var(--glow);font-weight:500}
+.group-head p{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+
+.card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 18px 16px;
+  transition:border-color .15s,transform .15s,box-shadow .15s}
+.card:hover{border-color:var(--dim);box-shadow:0 0 22px rgba(57,255,20,.06)}
+.card.flagship{border-color:var(--dim);background:linear-gradient(160deg,#132213,var(--surface) 60%)}
+.card h3{font-size:19px;font-weight:600;color:var(--text);line-height:1.25}
+.card .radio{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase}
+.card p{font-size:15px;color:var(--text2);margin-top:8px;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font-family:var(--mono);font-size:11.5px;padding:3px 8px;border-radius:4px;border:1px solid var(--border2);color:var(--text2)}
+.tag.tx{border-color:#6b2a24;color:#ffb3ab;background:rgba(255,90,78,.08)}
+.tag.new{border-color:var(--dim);color:var(--glow)}
+.tag.old{color:var(--muted);border-style:dashed}
+.actions{display:flex;gap:8px;margin-top:16px}
+.btn{font-family:var(--mono);font-size:14px;text-decoration:none;padding:10px 16px;border-radius:6px;border:1px solid var(--border2);color:var(--text)}
+.btn.launch{border-color:var(--glow);color:var(--glow);background:rgba(57,255,20,.06);flex:1;text-align:center;font-weight:600}
+.btn.launch:hover{background:rgba(57,255,20,.14);box-shadow:0 0 14px rgba(57,255,20,.2)}
+.btn.src:hover{border-color:var(--glow)}
+.empty{display:none;padding:40px 0;color:var(--muted);font-family:var(--mono)}
+
+/* ── how-to & footer ── */
+.howto{margin-top:46px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.howto div{border:1px solid var(--border);border-radius:10px;padding:16px 18px;background:var(--surface2)}
+.howto h4{font-family:var(--mono);font-size:13px;letter-spacing:.12em;color:var(--glow);font-weight:400;margin-bottom:6px;text-transform:uppercase}
+.howto p{font-size:14.5px;color:var(--text2)}
+footer{border-top:1px solid var(--border);padding:26px 0 40px;font-size:14px;color:var(--muted)}
+footer p+p{margin-top:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div class="call">G4ADF · DJ0CU</div>
+    <h1>Browser Radio Tools</h1>
+    <p class="lede">Free tools for QRP Labs QMX and QDX transceivers and other radios. Each one runs in a web page: open it in Chrome or Edge, plug the radio in by USB, and connect. There's nothing to install.</p>
+    <div class="facts">
+      <span class="fact"><b id="count">—</b> tools</span>
+      <span class="fact">Chrome / Edge on a desktop</span>
+      <span class="fact">Single HTML file each</span>
+      <span class="fact">Independent, not made by QRP Labs</span>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap">
+    <input class="search" id="q" type="search" placeholder="Search tools… e.g. SWR, CW, backup" aria-label="Search tools">
+    <div class="chips" id="chips" role="group" aria-label="Filter by radio"></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div id="groups"></div>
+  <div class="empty" id="empty">No tool matches that search.</div>
+
+  <div class="howto">
+    <div><h4>Which browser?</h4><p>Chrome or Edge on Windows, Mac or Linux. Radio tools use Web Serial, which Firefox and Safari don't have.</p></div>
+    <div><h4>Free the port</h4><p>Close WSJT-X, PuTTY or anything else using the radio's COM port before you connect, or the tool can't open it.</p></div>
+    <div><h4>Use it offline</h4><p>Each tool is one HTML file. Use "Source" to download its <code>index.html</code> and double-click it, with no internet needed.</p></div>
+    <div><h4>Transmitting tools</h4><p>Tools marked <span class="tag tx">Transmits</span> key the radio. Use a dummy load where the tool says so, and only transmit where you are licensed.</p></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>73 de Paul, G4ADF / DJ0CU. All tools are free to use, at your own risk.</p>
+    <p>Source code and issues: <a href="https://github.com/Sparks72">github.com/Sparks72</a></p>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const BASE='https://sparks72.github.io/';
+const SRC='https://github.com/Sparks72/';
+
+const GROUPS=[
+  {id:'operate', name:'Operate the QMX', blurb:'Front panels, spectrum and live monitoring'},
+  {id:'setup',   name:'Set up & maintain the QMX', blurb:'Backups, firmware, calibration and memories'},
+  {id:'antenna', name:'Antennas & propagation', blurb:'SWR, beacons and band conditions'},
+  {id:'modes',   name:'Digital voice & CW', blurb:'RADE and Morse decoding'},
+  {id:'other',   name:'Other radios & shack', blurb:'QDX, Baofeng and QSL cards'},
+  {id:'misc',    name:'Other projects', blurb:'Not radio, but handy'},
+];
+
+// repo = exact GitHub repo name (Pages paths are case-sensitive)
+const TOOLS=[
+  {g:'operate', repo:'QMX-Radio-Room', name:'Radio Room for QMX', radio:'QMX / QMX+', flagship:true,
+   desc:'A full front panel in the browser: big frequency display, band buttons, tuning dial, S-meter with power and SWR, spectrum and audio.',
+   tags:['Web Serial','Audio']},
+  {g:'operate', repo:'QMX-Dashboard', name:'Health Dashboard', radio:'QMX / QDX',
+   desc:'Live monitoring and control: frequency, S-meter, SWR and power gauges with history, gain and keyer knobs, audio monitor and one-click band changes.',
+   tags:['Web Serial']},
+  {g:'operate', repo:'QMX-BandScanner-Pro', name:'Band Scanner Pro', radio:'QMX',
+   desc:'Scans the bands for noise and activity, with spectrum, waterfall, audio monitoring and a tuning dial. Click the spectrum to tune.',
+   tags:['Web Serial','Audio']},
+  {g:'operate', repo:'QMX-Fusion-v1', name:'QMX Fusion', radio:'QMX',
+   desc:'The earlier control panel with DSP audio filters and spectrum. Radio Room is its successor.',
+   tags:['Web Serial','Audio','Earlier version']},
+
+  {g:'setup', repo:'QMX-Backup-Restore-Firmware-Update', name:'Backup, Restore & Firmware Update', radio:'QMX / QMX+',
+   desc:'Saves every setting to a file, restores only what differs, and runs the whole firmware update for you, with no PuTTY needed.',
+   tags:['Web Serial']},
+  {g:'setup', repo:'QMX-SSB-Calibrator', name:'SSB Calibrator', radio:'QMX',
+   desc:'Runs the built-in SSB calibration through the terminal menus and draws the phase and timing measurements live as each band is done.',
+   tags:['Web Serial','Transmits','Dummy load']},
+  {g:'setup', repo:'QMX-VIRTUAL-U3S-BUILDER', name:'Virtual U3S Builder', radio:'QMX · fw 1_04_008+',
+   desc:'Sets up the Virtual U3S beacon: main settings, the 16-slot schedule and 12 messages in tables, checked for errors before writing.',
+   tags:['Web Serial','New']},
+  {g:'setup', repo:'CW-Message-Editor-for-QMX', name:'CW Message Editor', radio:'QMX',
+   desc:'Edits the 12 CW message memories, with prosign buttons, a timing preview, keyer settings, and import and export.',
+   tags:['Web Serial','New']},
+
+  {g:'antenna', repo:'Antenna-SWR-Sweep-Analyser', name:'Antenna SWR Sweep', radio:'QMX',
+   desc:'Sweeps a band and plots SWR against frequency, showing resonance and the 2:1 and 3:1 bandwidths. Readings are indicative, from the radio\'s own bridge.',
+   tags:['Web Serial','Transmits','New']},
+  {g:'antenna', repo:'qmx-beacon-monitor', name:'Beacon Monitor', radio:'QMX',
+   desc:'Follows the NCDXF/IARU beacon schedule, tunes the radio and shows which of the 18 beacons you hear on 20–10 m, and how strongly.',
+   tags:['Web Serial','Audio']},
+
+  {g:'modes', repo:'rade-tx', name:'RADE V1 Transceiver', radio:'Any rig with USB audio + CAT',
+   desc:'FreeDV RADE digital voice in a web page: the real RADE code compiled to WebAssembly. It transmits and receives through your rig\'s USB sound card.',
+   tags:['Web Serial','Audio','Transmits']},
+  {g:'modes', repo:'morse1981', name:'Morse Decoder (Wireless World 1981)', radio:'Any receiver',
+   desc:'A CW decoder with waterfall, built on the timing rules from a 1981 Wireless World article, with modern speed tracking.',
+   tags:['Microphone']},
+  {g:'modes', repo:'Morse-decoding-with-LLMs', name:'Morse Decoder for noisy signals', radio:'Any receiver',
+   desc:'An adaptive CW decoder that follows speed and pitch changes and copes with weak, noisy signals.',
+   tags:['Microphone']},
+
+  {g:'other', repo:'QDX-Commander', name:'QDX Commander', radio:'QRP Labs QDX',
+   desc:'A control panel for the QDX digital transceiver: tuning, bands, VFO A/B and split, S-meter and SWR, 10 memories and digital audio.',
+   tags:['Web Serial','Audio']},
+  {g:'other', repo:'easyfeng', name:'EasyFeng', radio:'Baofeng K63 / K6 · UV-5R Mini · UV-17Pro',
+   desc:'Programs repeater and airband channels into a Baofeng handheld, with big buttons and plain words. It has a pretend radio to try first.',
+   tags:['Web Serial']},
+  {g:'other', repo:'QSL-Card-Multilingual-Editor', name:'QSL Card Editor', radio:'Shack',
+   desc:'Designs standard 140 × 90 mm QSL cards, with labels in English, German, French or Spanish.',
+   tags:['Print']},
+
+  {g:'misc', repo:'VoiceScribe-Pro', path:'voice-to-text-pro.html', name:'VoiceScribe Pro', radio:'Dictation',
+   desc:'Voice-to-text in the browser, with AI tidy-up, translation and summaries. Exports to TXT, SRT and Word.',
+   tags:['Microphone']},
+  {g:'misc', repo:'UK-Pasport-Photo-Taker', name:'UK Passport Photo Cropper', radio:'Photo',
+   desc:'Crops a webcam photo to the UK passport size and checks it against the guide lines. The photo never leaves your computer.',
+   tags:['Offline']},
+];
+
+const FILTERS=[
+  {id:'all',label:'All'},
+  {id:'QMX',label:'QMX'},
+  {id:'QDX',label:'QDX'},
+  {id:'Baofeng',label:'Baofeng'},
+  {id:'Transmits',label:'Transmits'},
+  {id:'New',label:'New'},
+];
+let filter='all', query='';
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+function matches(t){
+  if(filter!=='all'){
+    const hay=t.radio+' '+t.tags.join(' ');
+    if(!hay.includes(filter))return false;
+  }
+  if(query){
+    const hay=(t.name+' '+t.desc+' '+t.radio+' '+t.tags.join(' ')+' '+t.repo).toLowerCase();
+    return query.split(/\s+/).every(w=>hay.includes(w));
+  }
+  return true;
+}
+
+function tagHTML(tag){
+  const cls=tag==='Transmits'?'tag tx':tag==='New'?'tag new':tag==='Earlier version'?'tag old':'tag';
+  return `<span class="${cls}">${esc(tag)}</span>`;
+}
+
+function render(){
+  const out=document.getElementById('groups');
+  out.innerHTML='';
+  let shown=0;
+  for(const g of GROUPS){
+    const items=TOOLS.filter(t=>t.g===g.id&&matches(t));
+    if(!items.length)continue;
+    shown+=items.length;
+    const sec=document.createElement('section');
+    sec.className='group';sec.id=g.id;
+    sec.innerHTML=`<div class="group-head"><h2>${esc(g.name)}</h2><p>${esc(g.blurb)}</p></div><div class="grid"></div>`;
+    const grid=sec.querySelector('.grid');
+    for(const t of items){
+      const url=BASE+t.repo+'/'+(t.path||'');
+      const card=document.createElement('article');
+      card.className='card'+(t.flagship?' flagship':'');
+      card.innerHTML=`
+        <div class="radio">${esc(t.radio)}</div>
+        <h3>${esc(t.name)}</h3>
+        <p>${esc(t.desc)}</p>
+        <div class="tags">${t.tags.map(tagHTML).join('')}</div>
+        <div class="actions">
+          <a class="btn launch" href="${esc(url)}" target="_blank" rel="noopener">▶ Launch</a>
+          <a class="btn src" href="${esc(SRC+t.repo)}" target="_blank" rel="noopener">Source</a>
+        </div>`;
+      grid.appendChild(card);
+    }
+    out.appendChild(sec);
+  }
+  document.getElementById('empty').style.display=shown?'none':'block';
+}
+
+function buildChips(){
+  const wrap=document.getElementById('chips');
+  for(const f of FILTERS){
+    const b=document.createElement('button');
+    b.className='chip';b.type='button';b.textContent=f.label;
+    b.setAttribute('aria-pressed',f.id===filter?'true':'false');
+    b.addEventListener('click',()=>{
+      filter=f.id;
+      wrap.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b?'true':'false'));
+      render();
+    });
+    wrap.appendChild(b);
+  }
+}
+
+document.getElementById('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
+document.getElementById('count').textContent=TOOLS.length;
+buildChips();
+render();
+</script>
+</body>
+</html>
