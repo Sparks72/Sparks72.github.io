@@ -83,6 +83,9 @@ section.group{padding-top:34px}
 .howto p{font-size:14.5px;color:var(--text2)}
 footer{border-top:1px solid var(--border);padding:26px 0 40px;font-size:14px;color:var(--muted)}
 footer p+p{margin-top:6px}
+footer .support{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--text2)}
+.btn.coffee{border-color:var(--warn);color:var(--warn);background:rgba(240,192,48,.07);font-weight:600}
+.btn.coffee:hover{background:rgba(240,192,48,.15);box-shadow:0 0 14px rgba(240,192,48,.2)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -124,6 +127,8 @@ footer p+p{margin-top:6px}
 <footer>
   <div class="wrap">
     <p>73 de Paul, G4ADF / DJ0CU. All tools are free to use, at your own risk.</p>
+    <p class="support">If a tool has been useful to you, you're welcome to buy me a coffee:
+      <a class="btn coffee" href="https://paypal.me/PaulHarrison810" target="_blank" rel="noopener">☕ Support these tools</a></p>
     <p>Source code and issues: <a href="https://github.com/Sparks72">github.com/Sparks72</a></p>
   </div>
 </footer>
