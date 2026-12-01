@@ -35,6 +35,21 @@ h1{font-family:var(--disp);font-weight:700;font-size:clamp(26px,4vw,40px);letter
 .facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 .fact{font-family:var(--mono);font-size:12px;border:1px solid var(--border2);border-radius:999px;padding:6px 12px;color:var(--text2);background:var(--surface)}
 .fact b{color:var(--glow);font-weight:400}
+.dl-open{margin-top:22px;font-family:var(--mono);font-size:15px;font-weight:600;padding:12px 18px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--glow);color:var(--glow);background:rgba(57,255,20,.07)}
+.dl-open:hover{background:rgba(57,255,20,.15);box-shadow:0 0 16px rgba(57,255,20,.2)}
+.dl-panel{margin-top:16px;max-width:820px;border:1px solid var(--border2);border-radius:10px;background:var(--surface);padding:18px 20px}
+.dl-panel h3{font-family:var(--mono);font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--glow);font-weight:400;margin-bottom:8px}
+.dl-panel p{font-size:15px;color:var(--text2);margin-bottom:10px}
+.dl-panel code{font-family:var(--mono);font-size:13px;color:var(--text)}
+.dl-actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.dl-actions button{font-family:var(--mono);font-size:14px;padding:10px 16px;border-radius:6px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text)}
+.dl-actions button.main{border-color:var(--glow);color:var(--glow);background:rgba(57,255,20,.06);font-weight:600}
+.dl-actions button:disabled{opacity:.4;cursor:not-allowed}
+.dl-bar{height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:10px}
+.dl-bar i{display:block;height:100%;width:0;background:var(--glow);box-shadow:0 0 8px var(--glow);transition:width .2s}
+.dl-status{font-family:var(--mono);font-size:13px;color:var(--text2);margin-top:8px;min-height:1.4em}
+.dl-status.ok{color:var(--glow)} .dl-status.err{color:var(--err)}
 
 /* ── controls ── */
 .controls{position:sticky;top:0;z-index:20;background:rgba(8,13,8,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--border)}
@@ -102,6 +117,20 @@ footer .support{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;g
       <span class="fact">Single HTML file each</span>
       <span class="fact">Independent, not made by QRP Labs</span>
     </div>
+    <button class="dl-open" id="dlOpen" type="button" aria-expanded="false" aria-controls="dlPanel">⬇ Download all tools to your PC</button>
+    <div class="dl-panel" id="dlPanel" hidden>
+      <h3>Keep a copy of every tool on your PC</h3>
+      <p>This saves all the tools into one folder, <code>DJ0CU Collection</code>, sorted into the same groups as this page.
+        Open <code>Start here.html</code> inside it for this page with Launch buttons that open your local copies,
+        so you can use them without the internet.</p>
+      <p id="dlHowTo">Click <b>Choose a folder</b> and pick somewhere like <b>Documents</b>. Run it again any time to update everything.</p>
+      <div class="dl-actions">
+        <button class="main" id="dlFolder" type="button">📁 Choose a folder and download</button>
+        <button id="dlZip" type="button">🗜 Download as one ZIP file</button>
+      </div>
+      <div class="dl-bar"><i id="dlBar"></i></div>
+      <div class="dl-status" id="dlStatus" role="status" aria-live="polite"></div>
+    </div>
   </div>
 </header>
 
@@ -136,6 +165,10 @@ footer .support{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;g
 <script>
 'use strict';
 const BASE='https://sparks72.github.io/';
+const OWNER='Sparks72';
+const ROOT_DIR='DJ0CU Collection';
+const START_FILE='Start here.html';
+const OFFLINE=location.protocol==='file:';
 const SRC='https://github.com/Sparks72/';
 
 const GROUPS=[
@@ -252,7 +285,7 @@ function render(){
     sec.innerHTML=`<div class="group-head"><h2>${esc(g.name)}</h2><p>${esc(g.blurb)}</p></div><div class="grid"></div>`;
     const grid=sec.querySelector('.grid');
     for(const t of items){
-      const url=BASE+t.repo+'/'+(t.path||'');
+      const url=OFFLINE ? localDir(t).map(encodeURIComponent).join('/')+'/'+encodeURIComponent(t.path||'index.html') : BASE+t.repo+'/'+(t.path||'');
       const card=document.createElement('article');
       card.className='card'+(t.flagship?' flagship':'');
       card.innerHTML=`
@@ -288,6 +321,131 @@ function buildChips(){
 
 document.getElementById('q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
 document.getElementById('count').textContent=TOOLS.length;
+/* ═══════════ DOWNLOAD THE WHOLE COLLECTION ═══════════
+   Lists each repo through the GitHub API, fetches every file from
+   raw.githubusercontent.com (both allow cross-origin reads), and writes
+   DJ0CU Collection/<group>/<tool>/... either straight into a folder the
+   user picks (Chrome/Edge File System Access) or into one ZIP file. */
+function safeName(s){return s.replace(/&/g,'and').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim()}
+function localDir(t){return[safeName(GROUPS.find(g=>g.id===t.g).name),safeName(t.name)]}
+
+async function listRepo(repo){
+  const r=await fetch(`https://api.github.com/repos/${OWNER}/${repo}/git/trees/HEAD?recursive=1`);
+  if(r.status===403||r.status===429)throw new Error('GitHub allows 60 lookups an hour from one address. Please try again in an hour.');
+  if(!r.ok)throw new Error(`Couldn't list ${repo} (HTTP ${r.status})`);
+  const j=await r.json();
+  return j.tree.filter(e=>e.type==='blob').map(e=>({path:e.path,size:e.size||0}));
+}
+async function getFile(repo,path){
+  const url=`https://raw.githubusercontent.com/${OWNER}/${repo}/HEAD/`+path.split('/').map(encodeURIComponent).join('/');
+  for(let attempt=0;attempt<2;attempt++){
+    try{const r=await fetch(url,{cache:'no-store'});if(r.ok)return new Uint8Array(await r.arrayBuffer());}catch(e){}
+  }
+  throw new Error(`Couldn't download ${repo}/${path}`);
+}
+
+// folder sink: writes into a directory the user picked
+function folderSink(rootHandle){
+  return{
+    async write(parts,bytes){
+      let dir=rootHandle;
+      for(const p of parts.slice(0,-1))dir=await dir.getDirectoryHandle(p,{create:true});
+      const fh=await dir.getFileHandle(parts[parts.length-1],{create:true});
+      const w=await fh.createWritable();await w.write(bytes);await w.close();
+    },
+    async finish(){}
+  };
+}
+
+// zip sink: tiny "store" ZIP writer (no compression needed: files are small)
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipSink(){
+  const chunks=[],central=[];let offset=0;
+  const d=new Date(),time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),
+        date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  const enc=new TextEncoder();
+  return{
+    async write(parts,bytes){
+      const name=enc.encode(parts.join('/')),crc=crc32(bytes),n=bytes.length;
+      const h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+      h.setUint16(10,time,true);h.setUint16(12,date,true);h.setUint32(14,crc,true);h.setUint32(18,n,true);h.setUint32(22,n,true);
+      h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+      chunks.push(h.buffer,name,bytes);
+      const c=new DataView(new ArrayBuffer(46));
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+      c.setUint16(12,time,true);c.setUint16(14,date,true);c.setUint32(16,crc,true);c.setUint32(20,n,true);c.setUint32(24,n,true);
+      c.setUint16(28,name.length,true);c.setUint32(42,offset,true);
+      central.push(c.buffer,name);
+      offset+=30+name.length+n;
+    },
+    async finish(){
+      const cdSize=central.reduce((a,b)=>a+(b.byteLength!==undefined?b.byteLength:b.length),0);
+      const count=central.length/2;
+      const e=new DataView(new ArrayBuffer(22));
+      e.setUint32(0,0x06054b50,true);e.setUint16(8,count,true);e.setUint16(10,count,true);
+      e.setUint32(12,cdSize,true);e.setUint32(16,offset,true);
+      const blob=new Blob([...chunks,...central,e.buffer],{type:'application/zip'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=ROOT_DIR+'.zip';
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    }
+  };
+}
+
+let dlBusy=false;
+function dlSetStatus(t,cls){const el=document.getElementById('dlStatus');el.textContent=t;el.className='dl-status'+(cls?' '+cls:'')}
+function dlButtons(on){document.getElementById('dlFolder').disabled=!on||!('showDirectoryPicker' in window);document.getElementById('dlZip').disabled=!on}
+
+async function downloadCollection(sink,whereText){
+  dlBusy=true;dlButtons(false);
+  const bar=document.getElementById('dlBar');bar.style.width='0%';
+  try{
+    dlSetStatus('Looking up the files…');
+    const plan=[];
+    for(const t of TOOLS){
+      const files=await listRepo(t.repo);
+      plan.push({t,files});
+    }
+    const total=plan.reduce((a,p)=>a+p.files.reduce((b,f)=>b+f.size,0),0)||1;
+    let done=0,count=0;
+    for(const {t,files} of plan){
+      for(const f of files){
+        dlSetStatus(`${t.name}: ${f.path}`);
+        const bytes=await getFile(t.repo,f.path);
+        await sink.write([ROOT_DIR,...localDir(t),...f.path.split('/')],bytes);
+        done+=f.size;count++;
+        bar.style.width=Math.min(100,done/total*100).toFixed(1)+'%';
+      }
+    }
+    dlSetStatus('Adding Start here.html…');
+    const hub=await getFile(OWNER+'.github.io','index.html');
+    await sink.write([ROOT_DIR,START_FILE],hub);
+    await sink.finish();
+    bar.style.width='100%';
+    dlSetStatus(`Done: ${TOOLS.length} tools, ${count+1} files ${whereText}. Open “${START_FILE}” inside “${ROOT_DIR}”.`,'ok');
+  }catch(e){
+    if(e&&e.name==='AbortError')dlSetStatus('Cancelled.');
+    else dlSetStatus((e&&e.message)||String(e),'err');
+  }finally{dlBusy=false;dlButtons(true)}
+}
+
+document.getElementById('dlOpen').addEventListener('click',function(){
+  const p=document.getElementById('dlPanel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden));
+});
+if(!('showDirectoryPicker' in window)){
+  document.getElementById('dlFolder').disabled=true;
+  document.getElementById('dlHowTo').innerHTML='This browser can’t save straight into a folder, so use <b>Download as one ZIP file</b> and unzip it where you like. (Chrome and Edge can save the folders directly.)';
+}
+document.getElementById('dlFolder').addEventListener('click',async()=>{
+  if(dlBusy)return;
+  let dir;
+  try{dir=await window.showDirectoryPicker({id:'dj0cu-collection',mode:'readwrite',startIn:'documents'})}
+  catch(e){if(e.name!=='AbortError')dlSetStatus('That folder can’t be used. Try Documents.','err');return}
+  await downloadCollection(folderSink(dir),dir.name?`saved in “${dir.name}”`:'saved in the folder you chose');
+});
+document.getElementById('dlZip').addEventListener('click',()=>{if(!dlBusy)downloadCollection(zipSink(),'in DJ0CU Collection.zip (unzip it where you like)')});
+
 buildChips();
 render();
 </script>
