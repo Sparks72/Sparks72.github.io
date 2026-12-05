@@ -175,7 +175,7 @@ const GROUPS=[
   {id:'operate', name:'Operate the QMX', blurb:'Front panels, spectrum and live monitoring'},
   {id:'setup',   name:'Set up & maintain the QMX', blurb:'Backups, firmware, calibration and memories'},
   {id:'antenna', name:'Antennas & propagation', blurb:'SWR, beacons and band conditions'},
-  {id:'modes',   name:'Digital voice & CW', blurb:'RADE and Morse decoding'},
+  {id:'modes',   name:'Digital voice, RTTY & CW', blurb:'RADE, RTTY and Morse decoding'},
   {id:'other',   name:'Other radios & shack', blurb:'QDX, Baofeng and QSL cards'},
   {id:'misc',    name:'Other projects', blurb:'Not radio, but handy'},
 ];
@@ -225,6 +225,9 @@ const TOOLS=[
    desc:'Maps everyone who heard your callsign on WSPRnet and PSK Reporter, with great-circle paths, best DX and a chart of when each band was open.',
    tags:['Online data','New']},
 
+  {g:'modes', repo:'RTTY-Station-for-QMX', name:'RTTY Station for QMX', radio:'QMX / QMX+ · FT-710 · IC-7300', flagship:true,
+   desc:'A complete RTTY station: waterfall with click-to-tune, 48 kHz I/Q view on the QMX, several decoders side by side, a skimmer that labels callsigns, a clean-screen squelch, F1–F12 macros and an ADIF log.',
+   tags:['Web Serial','Audio','IQ','Transmits','New']},
   {g:'modes', repo:'rade-tx', name:'RADE V1 Transceiver', radio:'Any rig with USB audio + CAT',
    desc:'FreeDV RADE digital voice in a web page: the real RADE code compiled to WebAssembly. It transmits and receives through your rig\'s USB sound card.',
    tags:['Web Serial','Audio','Transmits']},
