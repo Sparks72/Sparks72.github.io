@@ -182,6 +182,10 @@ const GROUPS=[
 
 // repo = exact GitHub repo name (Pages paths are case-sensitive)
 const TOOLS=[
+  {g:'operate', repo:'HF-9000PH', name:'HF-9000PH Transceiver Console', radio:'QMX / QMX+ · IC-7300 · FT-710 · Kenwood, Yaesu, Icom', flagship:true,
+   video:'video.html', skip:/\.mp4$|^source\//,   // the copy on your PC leaves out the video and the source code
+   desc:'A full-size 3D transceiver front panel: real CAT control both ways, band scope and waterfall, FreeDV RADE V1, Pactor and Winlink with an SCS PTC, and help on every knob and button.',
+   tags:['Web Serial','Audio','Transmits','Beta','New']},
   {g:'operate', repo:'QMX-Radio-Room', name:'Radio Room for QMX', radio:'QMX / QMX+', flagship:true,
    desc:'A full front panel in the browser: big frequency display, band buttons, tuning dial, S-meter with power and SWR, spectrum and audio.',
    tags:['Web Serial','Audio']},
@@ -311,6 +315,7 @@ function render(){
         <div class="tags">${t.tags.map(tagHTML).join('')}</div>
         <div class="actions">
           <a class="btn launch" href="${esc(url)}" target="_blank" rel="noopener">▶ Launch</a>
+          ${t.video&&!OFFLINE?`<a class="btn src" href="${esc(BASE+t.repo+'/'+t.video)}" target="_blank" rel="noopener">🎬 Video</a>`:''}
           <a class="btn src" href="${esc(SRC+t.repo)}" target="_blank" rel="noopener">Source</a>
         </div>`;
       grid.appendChild(card);
@@ -420,7 +425,7 @@ async function downloadCollection(sink,whereText){
     dlSetStatus('Looking up the files…');
     const plan=[];
     for(const t of TOOLS){
-      const files=await listRepo(t.repo);
+      const files=(await listRepo(t.repo)).filter(f=>!(t.skip&&t.skip.test(f.path)));
       plan.push({t,files});
     }
     const total=plan.reduce((a,p)=>a+p.files.reduce((b,f)=>b+f.size,0),0)||1;
